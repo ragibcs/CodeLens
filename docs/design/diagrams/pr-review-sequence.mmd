@@ -1,0 +1,48 @@
+sequenceDiagram
+    autonumber
+    actor Dev as Developer
+    participant GH as GitHub API / Webhooks
+    participant WHR as Webhook Receiver
+    participant Redis as Redis Queue
+    participant DB as PostgreSQL
+    participant Worker as Celery Worker
+    participant SAST as Static Analysis Runner
+    participant AI as AI Review Engine (Claude)
+    participant Notif as Notification Service
+
+    Dev->>GH: Open or Update Pull Request
+    GH->>WHR: POST /api/v1/webhooks/github (HMAC Signature)
+    WHR->>WHR: Verify HMAC-SHA256 & Check Idempotency (SETNX)
+    alt Invalid HMAC or Duplicate Delivery
+        WHR-->>GH: HTTP 401 Unauthorized / HTTP 200 Duplicate Ignored
+    else Valid New Webhook
+        WHR->>DB: Create ReviewJob record (state = queued)
+        WHR->>Redis: LPUSH review_job_queue {job_id}
+        WHR->>GH: Post Check Run (status = queued)
+        WHR-->>GH: HTTP 202 Accepted
+    end
+
+    Worker->>Redis: BRPOP review_job_queue
+    Redis-->>Worker: job_payload {job_id}
+    Worker->>DB: Update state = cloning
+    Worker->>GH: Fetch PR Diff (unified diff context)
+    GH-->>Worker: PR diff context & metadata
+
+    Worker->>DB: Update state = static_analysis
+    Worker->>SAST: Execute linters (Ruff, Bandit, ESLint)
+    SAST-->>Worker: Raw linter findings
+
+    Worker->>DB: Update state = ai_review
+    Worker->>AI: Invoke Claude via AIProviderPort (diff + linter findings)
+    AI-->>Worker: Structured AI findings (JSON)
+
+    Worker->>DB: Update state = aggregating
+    Worker->>Worker: Deduplicate & merge matching findings
+    Worker->>DB: Update state = report_ready
+    Worker->>DB: Save canonical Finding records
+
+    Worker->>DB: Update state = notified
+    Worker->>Notif: Dispatch review results
+    Notif->>GH: Update Check Run = success & post inline PR comments
+    Notif->>GH: Update PR Status Check = success
+    Worker->>DB: Update state = completed

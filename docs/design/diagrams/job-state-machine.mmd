@@ -1,0 +1,28 @@
+stateDiagram-v2
+    [*] --> queued : Webhook Ingested / Manual Trigger
+
+    queued --> cloning : Worker Claims Job from Redis
+    queued --> failed : Worker Timeout / Queue Eviction
+
+    cloning --> static_analysis : Diff Extracted / Shallow Clone Success
+    cloning --> failed : Git Permission Denied / Repo Not Found / Invalid Branch
+
+    static_analysis --> ai_review : Linters Complete (Ruff, Bandit, ESLint)
+    static_analysis --> ai_review : Linter Partial Failure (Degraded Mode)
+    static_analysis --> failed : Linter Execution Crash / Process Timeout (>3m)
+
+    ai_review --> aggregating : AI Review Output Validated via Pydantic
+    ai_review --> aggregating : AI Model Fallback (Degraded Mode / Rate Limit)
+    ai_review --> failed : Unrecoverable AI API Failure / Max Retries Exceeded
+
+    aggregating --> report_ready : Findings Deduplicated & Canonicalized
+    aggregating --> failed : Database Write Failure / Schema Conflict
+
+    report_ready --> notified : Reports Generated & Saved to S3/DB
+    report_ready --> failed : Report Compiler Error
+
+    notified --> completed : GitHub Checks API / PR Comments / Slack Dispatched
+    notified --> completed : Notification Channel Partial Failure (Log Warning)
+
+    completed --> [*]
+    failed --> [*]

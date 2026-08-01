@@ -1,0 +1,48 @@
+sequenceDiagram
+    autonumber
+    actor User as Team Lead / Admin
+    participant API as API Gateway (FastAPI)
+    participant Redis as Redis Queue
+    participant DB as PostgreSQL
+    participant Worker as Celery Worker
+    participant FS as Transient Sandbox Storage
+    participant SAST as Static Analysis Runner (Semgrep)
+    participant AI as AI Review Engine (Claude)
+    participant S3 as Object Storage
+
+    User->>API: POST /api/v1/repositories/{id}/scans (Trigger Full Scan)
+    API->>DB: Check Organization Quota & Repo Size Tier
+    alt Quota Exceeded
+        API-->>User: HTTP 429 Rate Limit Exceeded
+    else Quota Available
+        API->>DB: Create ReviewJob (type = full_scan, state = queued)
+        API->>Redis: LPUSH full_scan_queue {job_id}
+        API-->>User: HTTP 202 Accepted {job_id, status: queued}
+    end
+
+    Worker->>Redis: BRPOP full_scan_queue
+    Redis-->>Worker: job_payload {job_id}
+    Worker->>DB: Update state = cloning
+    Worker->>FS: Create transient sandbox dir (/tmp/scans/{job_id})
+    Worker->>FS: git clone --depth 1 https://github.com/org/repo.git
+
+    Worker->>DB: Update state = static_analysis
+    Worker->>SAST: Execute full tree scan (Semgrep / linters)
+    SAST-->>Worker: Full-repo static analysis findings
+
+    Worker->>DB: Update state = ai_review
+    Worker->>Worker: Chunk repository files into module batches
+    loop For each module chunk
+        Worker->>AI: Send module chunk & linter findings via AIProviderPort
+        AI-->>Worker: Chunk AI findings JSON
+    end
+
+    Worker->>DB: Update state = aggregating
+    Worker->>Worker: Deduplicate & merge matching findings
+    Worker->>DB: Save canonical Finding records
+
+    Worker->>DB: Update state = report_ready
+    Worker->>S3: Upload full scan JSON report & Markdown summary archive
+
+    Worker->>FS: Forcefully purge transient clone directory (/tmp/scans/{job_id})
+    Worker->>DB: Invalidate analytics cache & Update state = completed

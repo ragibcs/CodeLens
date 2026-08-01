@@ -1,0 +1,50 @@
+graph TB
+    subgraph External_Clients ["External Clients & Providers"]
+        GH["GitHub API & Webhooks"]
+        UI["Web Frontend Client"]
+        Anthropic["Anthropic Claude API"]
+        Slack["Slack Webhook Gateway"]
+    end
+
+    subgraph Ingestion_Layer ["Ingestion Layer"]
+        WHR["GitHub Webhook Receiver\n(FastAPI / HMAC Verify)"]
+        APIGW["API Gateway Service\n(FastAPI / REST / Auth)"]
+    end
+
+    subgraph Messaging_Layer ["Queue & Cache Layer"]
+        RedisQueue[("Redis 7 Queue\n(Task Queue & Sessions)")]
+    end
+
+    subgraph Execution_Engine ["Worker Pool & Processing"]
+        CeleryWorker["Celery Worker Orchestrator\n(Job State Machine)"]
+        SASTRunner["Static Analysis Runner\n(Ruff, Bandit, ESLint, Semgrep)"]
+        AIEngine["AI Review Engine\n(AIProviderPort / Claude Adapter)"]
+        Aggregator["Finding Aggregator & Deduplicator"]
+        ReportGen["Report Generator Service\n(Markdown & JSON)"]
+        NotifSvc["Notification Dispatcher Service"]
+    end
+
+    subgraph Persistence_Layer ["Persistence Layer"]
+        Postgres[("PostgreSQL 16 DB\n(Tenant Scoped System of Record)")]
+        S3[("S3 Object Storage\n(Diffs, Reports, Archives)")]
+    end
+
+    GH -->|POST Webhook / HMAC| WHR
+    UI -->|HTTPS / JWT| APIGW
+    WHR -->|Enqueue Event / SETNX| RedisQueue
+    APIGW -->|Read/Write Metadata| Postgres
+    APIGW -->|Read Session/Cache| RedisQueue
+
+    CeleryWorker -->|Dequeue Job| RedisQueue
+    CeleryWorker -->|Update State| Postgres
+    CeleryWorker -->|Execute Linters| SASTRunner
+    CeleryWorker -->|Invoke Review| AIEngine
+    CeleryWorker -->|Deduplicate| Aggregator
+    CeleryWorker -->|Compile Report| ReportGen
+    CeleryWorker -->|Trigger Alerts| NotifSvc
+
+    AIEngine -->|HTTPS / Structured JSON| Anthropic
+    Aggregator -->|Persist Findings| Postgres
+    ReportGen -->|Store Artifacts| S3
+    NotifSvc -->|Post Check Run & Comments| GH
+    NotifSvc -->|Dispatch Alert| Slack
