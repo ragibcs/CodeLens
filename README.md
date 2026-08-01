@@ -45,7 +45,7 @@ cd CodeLens
 cp .env.example .env
 ```
 
-### 2. Backend Setup
+### 2. Backend Setup & Local Server Run
 ```bash
 cd backend
 
@@ -55,6 +55,9 @@ poetry install
 # Run backend linters & type checker
 poetry run ruff check .
 poetry run mypy src
+
+# Run backend development server (Uvicorn)
+poetry run uvicorn app.interface.api.main:app --reload
 ```
 
 ### 3. Frontend Setup
