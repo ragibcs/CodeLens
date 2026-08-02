@@ -2,14 +2,18 @@
 
 import secrets
 import uuid
-from typing import Dict, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.application.services.auth_service import AuthService, AuthError, TokenReuseBreachError
+from app.application.services.auth_service import (
+    AuthError,
+    AuthService,
+    TokenReuseBreachError,
+)
 from app.domain.entities.user import CurrentUser
 from app.infrastructure.config.settings import Settings, get_settings
 from app.infrastructure.external.github_oauth_client import GitHubOAuthClient
@@ -47,8 +51,8 @@ class UserProfileResponse(BaseModel):
     user_id: uuid.UUID
     github_user_id: int
     username: str
-    email: Optional[str]
-    organization_roles: Dict[uuid.UUID, str]
+    email: str | None
+    organization_roles: dict[uuid.UUID, str]
 
 
 @router.get(
@@ -58,7 +62,7 @@ class UserProfileResponse(BaseModel):
     status_code=status.HTTP_307_TEMPORARY_REDIRECT,
 )
 async def github_login(
-    redis_client: Redis[bytes] = Depends(get_redis_client),
+    redis_client: Redis = Depends(get_redis_client),
     settings: Settings = Depends(get_settings),
 ) -> RedirectResponse:
     """Generates server-side state CSRF token and redirects user to GitHub OAuth authorize URL."""
@@ -81,7 +85,7 @@ async def github_callback(
     code: str = Query(..., description="Authorization code returned by GitHub"),
     state: str = Query(..., description="CSRF state parameter returned by GitHub"),
     db_session: AsyncSession = Depends(get_db_session),
-    redis_client: Redis[bytes] = Depends(get_redis_client),
+    redis_client: Redis = Depends(get_redis_client),
     settings: Settings = Depends(get_settings),
 ) -> TokenResponse:
     """Validates CSRF state parameter, exchanges code with GitHub, and returns token pair."""
@@ -156,7 +160,7 @@ async def logout(
     body: LogoutRequest,
     db_session: AsyncSession = Depends(get_db_session),
     settings: Settings = Depends(get_settings),
-) -> Dict[str, str]:
+) -> dict[str, str]:
     """Revokes the submitted refresh token."""
     oauth_client = GitHubOAuthClient(settings)
     auth_service = AuthService(db_session, oauth_client, settings=settings)

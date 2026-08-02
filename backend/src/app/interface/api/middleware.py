@@ -1,10 +1,11 @@
 """FastAPI Middleware for Request-ID propagation, correlation logging, and global exception handling."""
 
 import uuid
-from typing import Awaitable, Callable
+from collections.abc import Awaitable, Callable
+
+import structlog
 from fastapi import Request, Response, status
 from fastapi.responses import JSONResponse
-import structlog
 
 from app.infrastructure.config.settings import ConfigError
 

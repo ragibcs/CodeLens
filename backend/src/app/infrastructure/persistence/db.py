@@ -1,7 +1,9 @@
 """Async SQLAlchemy database engine, session management, and connectivity checks."""
 
 import asyncio
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
+from typing import Any
+
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -25,7 +27,7 @@ def init_db(settings: Settings | None = None) -> AsyncEngine:
 
     if _engine is None:
         # Configure pooling options for PostgreSQL asyncpg
-        engine_kwargs = {
+        engine_kwargs: dict[str, Any] = {
             "echo": settings.ENVIRONMENT == "development",
             "future": True,
         }

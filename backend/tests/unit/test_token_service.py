@@ -1,8 +1,9 @@
 """Unit tests for cryptographic TokenService (JWT signing, decoding, refresh hashing)."""
 
 import uuid
-from datetime import timedelta
+
 import pytest
+
 from app.infrastructure.config.settings import Settings
 from app.infrastructure.security.token_service import TokenError, TokenService
 

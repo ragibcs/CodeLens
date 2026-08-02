@@ -3,7 +3,9 @@
 import enum
 import uuid
 from typing import TYPE_CHECKING, Optional
-from sqlalchemy import Enum as SQLEnum, Float, ForeignKey, Index, Integer, String, Text
+
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -62,7 +64,7 @@ class Finding(Base, TimestampMixin):
         nullable=False,
         index=True,
     )
-    rule_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    rule_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("rules.id", ondelete="SET NULL"),
         nullable=True,
@@ -88,8 +90,8 @@ class Finding(Base, TimestampMixin):
     line_start: Mapped[int] = mapped_column(Integer, nullable=False)
     line_end: Mapped[int] = mapped_column(Integer, nullable=False)
     message: Mapped[str] = mapped_column(Text, nullable=False)
-    suggested_fix: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    confidence_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    suggested_fix: Mapped[str | None] = mapped_column(Text, nullable=True)
+    confidence_score: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     # Relationships
     review_job: Mapped["ReviewJob"] = relationship("ReviewJob", back_populates="findings")

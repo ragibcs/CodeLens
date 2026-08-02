@@ -2,6 +2,7 @@
 
 import uuid
 from typing import TYPE_CHECKING, Optional
+
 from sqlalchemy import ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -29,7 +30,7 @@ class AuditLog(Base, TimestampMixin):
         nullable=False,
         index=True,
     )
-    actor_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
@@ -42,10 +43,10 @@ class AuditLog(Base, TimestampMixin):
     target_type: Mapped[str] = mapped_column(
         String(100), nullable=False, comment="Resource target category e.g. ORGANIZATION, USER"
     )
-    target_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    ip_address: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)
-    user_agent: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
-    metadata_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    target_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    metadata_json: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Relationships
     organization: Mapped["Organization"] = relationship("Organization", back_populates="audit_logs")

@@ -2,9 +2,11 @@
 
 import logging
 import sys
-from typing import Any, Dict, MutableMapping
+from collections.abc import MutableMapping
+from typing import Any, cast
+
 import structlog
-from structlog.types import EventDict, Processor
+from structlog.types import Processor
 
 SECRET_KEY_PATTERNS = {
     "key",
@@ -25,7 +27,7 @@ def redact_secrets_processor(
 
     def _redact(data: Any) -> Any:
         if isinstance(data, dict):
-            new_dict: Dict[str, Any] = {}
+            new_dict: dict[str, Any] = {}
             for k, v in data.items():
                 lower_key = str(k).lower()
                 if any(pattern in lower_key for pattern in SECRET_KEY_PATTERNS):
@@ -37,7 +39,9 @@ def redact_secrets_processor(
             return [_redact(item) for item in data]
         return data
 
-    return _redact(dict(event_dict))
+    from typing import cast
+    result = _redact(dict(event_dict))
+    return cast(MutableMapping[str, Any], result)
 
 
 def configure_logging(log_level: str = "INFO", environment: str = "development") -> None:
@@ -90,4 +94,4 @@ def configure_logging(log_level: str = "INFO", environment: str = "development")
 
 def get_logger(name: str = "app") -> structlog.stdlib.BoundLogger:
     """Returns a bound structlog logger instance."""
-    return structlog.get_logger(name)
+    return cast(structlog.stdlib.BoundLogger, structlog.get_logger(name))

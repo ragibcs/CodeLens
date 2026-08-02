@@ -1,7 +1,8 @@
 """Integration tests for the /api/v1/health endpoint and request-ID middleware."""
 
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, patch
+
 import pytest
 from httpx import ASGITransport, AsyncClient
 
@@ -110,10 +111,11 @@ async def test_request_id_middleware_propagation(async_client: AsyncClient) -> N
 @pytest.mark.asyncio
 async def test_check_database_connection_helper() -> None:
     """Verifies check_database_connection returns True on successful SELECT 1."""
+    from unittest.mock import MagicMock
     mock_session = AsyncMock()
-    mock_result = AsyncMock()
+    mock_result = MagicMock()
     mock_result.scalar.return_value = 1
-    mock_session.execute.return_value = mock_result
+    mock_session.execute = AsyncMock(return_value=mock_result)
 
     res = await check_database_connection(mock_session, timeout_seconds=1.0)
     assert res is True

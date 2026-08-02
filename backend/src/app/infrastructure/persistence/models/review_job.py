@@ -3,17 +3,19 @@
 import enum
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, List, Optional
-from sqlalchemy import DateTime, Enum as SQLEnum, ForeignKey, Index, Integer, String, Text
+from typing import TYPE_CHECKING
+
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.persistence.models.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
-    from app.infrastructure.persistence.models.repository import Repository
     from app.infrastructure.persistence.models.finding import Finding
     from app.infrastructure.persistence.models.notification import Notification
+    from app.infrastructure.persistence.models.repository import Repository
 
 
 class JobStatus(str, enum.Enum):
@@ -72,20 +74,20 @@ class ReviewJob(Base, TimestampMixin):
         nullable=False,
     )
     commit_sha: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
-    pr_number: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, index=True)
+    pr_number: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
 
-    queued_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    queued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Relationships
-    repository: Mapped["Repository"] = relationship("Repository", back_populates="review_jobs")
-    findings: Mapped[List["Finding"]] = relationship(
-        "Finding", back_populates="review_job", cascade="all, delete-orphan"
+    repository: Mapped["Repository"] = relationship("Repository", back_populates="review_jobs", lazy="selectin")
+    findings: Mapped[list["Finding"]] = relationship(
+        "Finding", back_populates="review_job", cascade="all, delete-orphan", lazy="selectin"
     )
-    notifications: Mapped[List["Notification"]] = relationship(
-        "Notification", back_populates="review_job", cascade="all, delete-orphan"
+    notifications: Mapped[list["Notification"]] = relationship(
+        "Notification", back_populates="review_job", cascade="all, delete-orphan", lazy="selectin"
     )
 
     __table_args__ = (

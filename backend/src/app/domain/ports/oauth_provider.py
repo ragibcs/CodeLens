@@ -1,7 +1,7 @@
 """Abstract Domain Port interface for OAuth 2.0 authentication providers."""
 
 from dataclasses import dataclass
-from typing import Optional, Protocol
+from typing import Protocol
 
 
 @dataclass(frozen=True)
@@ -10,8 +10,8 @@ class OAuthUserProfile:
 
     github_user_id: int
     username: str
-    email: Optional[str]
-    avatar_url: Optional[str]
+    email: str | None
+    avatar_url: str | None
 
 
 class OAuthProviderPort(Protocol):

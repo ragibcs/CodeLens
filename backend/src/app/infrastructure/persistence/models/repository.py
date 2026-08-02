@@ -2,17 +2,19 @@
 
 import enum
 import uuid
-from typing import TYPE_CHECKING, List, Optional
-from sqlalchemy import BigInteger, Boolean, Enum as SQLEnum, ForeignKey, Index, Integer, String
+from typing import TYPE_CHECKING
+
+from sqlalchemy import BigInteger, Boolean, ForeignKey, Index, Integer, String
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.persistence.models.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
+    from app.infrastructure.persistence.models.notification import Notification
     from app.infrastructure.persistence.models.organization import Organization
     from app.infrastructure.persistence.models.review_job import ReviewJob
-    from app.infrastructure.persistence.models.notification import Notification
 
 
 class SizeTier(str, enum.Enum):
@@ -56,11 +58,11 @@ class Repository(Base, TimestampMixin):
     file_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
     # Relationships
-    organization: Mapped["Organization"] = relationship("Organization", back_populates="repositories")
-    review_jobs: Mapped[List["ReviewJob"]] = relationship(
-        "ReviewJob", back_populates="repository", cascade="all, delete-orphan"
+    organization: Mapped["Organization"] = relationship("Organization", back_populates="repositories", lazy="selectin")
+    review_jobs: Mapped[list["ReviewJob"]] = relationship(
+        "ReviewJob", back_populates="repository", cascade="all, delete-orphan", lazy="selectin"
     )
-    notifications: Mapped[List["Notification"]] = relationship(
+    notifications: Mapped[list["Notification"]] = relationship(
         "Notification", back_populates="repository", cascade="all, delete-orphan"
     )
 

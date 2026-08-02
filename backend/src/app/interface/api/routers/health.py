@@ -1,8 +1,8 @@
 """Health check API router verifying database and Redis dependency status."""
 
 import asyncio
-from datetime import datetime, timezone
-from typing import Dict
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel, Field
 from redis.asyncio import Redis
@@ -10,7 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infrastructure.config.settings import Settings, get_settings
 from app.infrastructure.persistence.db import check_database_connection, get_db_session
-from app.infrastructure.persistence.redis import check_redis_connection, get_redis_client
+from app.infrastructure.persistence.redis import (
+    check_redis_connection,
+    get_redis_client,
+)
 
 router = APIRouter(tags=["Health"])
 
@@ -39,7 +42,7 @@ class HealthResponse(BaseModel):
 async def check_health(
     response: Response,
     db_session: AsyncSession = Depends(get_db_session),
-    redis_client: Redis[bytes] = Depends(get_redis_client),
+    redis_client: Redis = Depends(get_redis_client),
     settings: Settings = Depends(get_settings),
 ) -> HealthResponse:
     """Executes live connectivity checks against PostgreSQL and Redis with configured timeouts."""
@@ -63,7 +66,7 @@ async def check_health(
 
     return HealthResponse(
         status=overall_status,
-        timestamp=datetime.now(timezone.utc).isoformat(),
+        timestamp=datetime.now(UTC).isoformat(),
         dependencies=HealthDependencies(
             database=db_status,
             redis=redis_status,

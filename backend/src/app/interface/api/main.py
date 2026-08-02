@@ -1,10 +1,10 @@
 """FastAPI Application Factory composition root for AI Code Review Platform."""
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import structlog
 
 from app.infrastructure.config.settings import ConfigError, Settings, get_settings
 from app.infrastructure.logging.logger import configure_logging, get_logger
@@ -17,6 +17,7 @@ from app.interface.api.middleware import (
 )
 from app.interface.api.routers.auth import router as auth_router
 from app.interface.api.routers.health import router as health_router
+from app.interface.api.routers.webhooks import router as webhooks_router
 
 
 @asynccontextmanager
@@ -81,6 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Wire Routers
     app.include_router(health_router, prefix="/api/v1")
     app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(webhooks_router, prefix="/api/v1")
 
     return app
 

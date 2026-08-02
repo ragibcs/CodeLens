@@ -2,7 +2,7 @@
 
 import uuid
 from dataclasses import dataclass, field
-from typing import Dict, Optional
+
 from app.infrastructure.persistence.models.organization import OrganizationRole
 
 
@@ -13,8 +13,8 @@ class UserDomainEntity:
     id: uuid.UUID
     github_user_id: int
     username: str
-    email: Optional[str]
-    avatar_url: Optional[str]
+    email: str | None
+    avatar_url: str | None
     is_active: bool = True
 
 
@@ -25,8 +25,8 @@ class CurrentUser:
     user_id: uuid.UUID
     github_user_id: int
     username: str
-    email: Optional[str]
-    organization_roles: Dict[uuid.UUID, OrganizationRole] = field(default_factory=dict)
+    email: str | None
+    organization_roles: dict[uuid.UUID, OrganizationRole] = field(default_factory=dict)
 
     def has_role(self, organization_id: uuid.UUID, required_roles: tuple[OrganizationRole, ...]) -> bool:
         """Checks if current user possesses any of the required RBAC roles for a given organization."""

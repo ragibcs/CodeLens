@@ -2,8 +2,10 @@
 
 import enum
 import uuid
-from typing import TYPE_CHECKING, Optional
-from sqlalchemy import Enum as SQLEnum, ForeignKey, Index, String, Text
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy import ForeignKey, Index, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -72,8 +74,8 @@ class Notification(Base, TimestampMixin):
     target_address: Mapped[str] = mapped_column(
         String(1024), nullable=False, comment="Webhook URL, email address, or PR URL"
     )
-    payload: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    error_log: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    payload: Mapped[str | None] = mapped_column(Text, nullable=True)
+    error_log: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Relationships
     repository: Mapped["Repository"] = relationship("Repository", back_populates="notifications")

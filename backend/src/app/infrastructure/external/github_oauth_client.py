@@ -1,6 +1,7 @@
 """GitHub OAuth2 Client Adapter implementing OAuthProviderPort."""
 
 import urllib.parse
+
 import httpx
 import structlog
 

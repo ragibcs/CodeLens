@@ -1,9 +1,7 @@
 """Integration tests for SQLAlchemy 2.0 ORM models, relationships, and FK constraints."""
 
-import uuid
 import pytest
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.infrastructure.persistence.models import (

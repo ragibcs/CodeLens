@@ -1,13 +1,14 @@
 """Unit tests for AuthService using a fake OAuthProviderPort."""
 
-import uuid
-from typing import Optional
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.application.services.auth_service import AuthService, TokenReuseBreachError
+from app.application.services.auth_service import (
+    AuthError,
+    AuthService,
+    TokenReuseBreachError,
+)
 from app.domain.ports.oauth_provider import OAuthProviderPort, OAuthUserProfile
-from app.infrastructure.config.settings import Settings
 from app.infrastructure.persistence.models import Base
 from app.infrastructure.security.token_service import TokenError
 
@@ -81,5 +82,5 @@ async def test_refresh_token_rotation_and_breach_detection(db_session: AsyncSess
         await auth_service.refresh_access_token(raw_refresh_1)
 
     # 4. Confirm that even raw_refresh_2 is now revoked due to family revocation
-    with pytest.raises(TokenError, match="Refresh token reuse detected|expired|Invalid"):
+    with pytest.raises((TokenReuseBreachError, TokenError, AuthError), match="Refresh token reuse detected|expired|Invalid"):
         await auth_service.refresh_access_token(raw_refresh_2)

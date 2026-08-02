@@ -1,17 +1,18 @@
 """Integration tests for Auth API endpoints and RBAC require_role enforcement."""
 
-import uuid
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
 from unittest.mock import AsyncMock, patch
+
 import pytest
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends
 from httpx import ASGITransport, AsyncClient
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.domain.entities.user import CurrentUser
 from app.domain.ports.oauth_provider import OAuthUserProfile
-from app.infrastructure.config.settings import Settings
+from app.infrastructure.config.settings import Settings, get_settings
+from app.infrastructure.persistence.db import get_db_session
 from app.infrastructure.persistence.models import (
     Base,
     Organization,
@@ -19,8 +20,8 @@ from app.infrastructure.persistence.models import (
     OrganizationRole,
     User,
 )
-
-from app.interface.api.dependencies.auth import get_current_user, require_role
+from app.infrastructure.persistence.redis import get_redis_client
+from app.interface.api.dependencies.auth import require_role
 from app.interface.api.main import create_app
 
 # Test Router for RBAC route verification
@@ -52,8 +53,9 @@ async def test_db_session() -> AsyncGenerator[AsyncSession, None]:
 def mock_redis() -> AsyncMock:
     """Mock Redis client for CSRF state validation."""
     redis = AsyncMock(spec=Redis)
-    redis.setex.return_value = True
-    redis.delete.return_value = True  # State valid and consumed
+    redis.setex = AsyncMock(return_value=True)
+    redis.delete = AsyncMock(return_value=1)  # State valid and consumed
+    redis.get = AsyncMock(return_value=b"valid")
     return redis
 
 
@@ -63,6 +65,7 @@ async def async_auth_client(
 ) -> AsyncGenerator[AsyncClient, None]:
     """Provides HTTP AsyncClient wired with test DB and Redis overrides."""
     settings = Settings(
+        _env_file=None,
         ENVIRONMENT="testing",
         SECRET_KEY="test-secret-key-that-is-at-least-32-chars-long-12345",
         DATABASE_URL="sqlite+aiosqlite:///:memory:",
@@ -70,9 +73,10 @@ async def async_auth_client(
     app = create_app(settings)
     app.include_router(test_rbac_router, prefix="/api/v1")
 
-    # Override DB and Redis dependencies
+    # Override DB, Redis, and Settings dependencies
     app.dependency_overrides[get_db_session] = lambda: test_db_session
     app.dependency_overrides[get_redis_client] = lambda: mock_redis
+    app.dependency_overrides[get_settings] = lambda: settings
 
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://testserver"

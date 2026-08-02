@@ -1,17 +1,22 @@
 """FastAPI Dependencies for JWT Authentication and Role-Based Access Control (RBAC)."""
 
 import uuid
-from typing import Callable, Sequence
-from fastapi import Depends, HTTPException, Header, status
+from collections.abc import Callable
+from typing import Any
+
+import structlog
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-import structlog
 
 from app.domain.entities.user import CurrentUser
 from app.infrastructure.config.settings import Settings, get_settings
 from app.infrastructure.persistence.db import get_db_session
-from app.infrastructure.persistence.models.organization import OrganizationMember, OrganizationRole
+from app.infrastructure.persistence.models.organization import (
+    OrganizationMember,
+    OrganizationRole,
+)
 from app.infrastructure.persistence.models.user import User
 from app.infrastructure.security.token_service import TokenError, TokenService
 
@@ -71,7 +76,7 @@ async def get_current_user(
     )
 
 
-def require_role(*allowed_roles: OrganizationRole) -> Callable[..., CurrentUser]:
+def require_role(*allowed_roles: OrganizationRole) -> Callable[..., Any]:
     """Dependency factory enforcing RBAC role permissions for an organization."""
 
     async def _role_checker(

@@ -3,8 +3,9 @@
 import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 import jwt
 
 from app.infrastructure.config.settings import Settings, get_settings
@@ -26,10 +27,10 @@ class TokenService:
         self, user_id: uuid.UUID, github_user_id: int, username: str
     ) -> str:
         """Issues a short-lived JWT access token containing standard claims."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         expires_at = now + timedelta(minutes=self._settings.ACCESS_TOKEN_EXPIRE_MINUTES)
 
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "sub": str(user_id),
             "github_user_id": github_user_id,
             "username": username,
@@ -45,7 +46,7 @@ class TokenService:
             algorithm=self._settings.JWT_ALGORITHM,
         )
 
-    def decode_access_token(self, token: str) -> Dict[str, Any]:
+    def decode_access_token(self, token: str) -> dict[str, Any]:
         """Decodes and validates a JWT access token."""
         try:
             payload = jwt.decode(

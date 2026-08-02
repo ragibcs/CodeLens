@@ -2,18 +2,20 @@
 
 import enum
 import uuid
-from typing import TYPE_CHECKING, List, Optional
-from sqlalchemy import Enum as SQLEnum, ForeignKey, Index, String, UniqueConstraint
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.infrastructure.persistence.models.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
-    from app.infrastructure.persistence.models.user import User
+    from app.infrastructure.persistence.models.audit_log import AuditLog
     from app.infrastructure.persistence.models.repository import Repository
     from app.infrastructure.persistence.models.rule import RuleSet
-    from app.infrastructure.persistence.models.audit_log import AuditLog
+    from app.infrastructure.persistence.models.user import User
 
 
 class OrganizationRole(str, enum.Enum):
@@ -37,21 +39,21 @@ class Organization(Base, TimestampMixin):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     slug: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
-    github_installation_id: Mapped[Optional[int]] = mapped_column(
+    github_installation_id: Mapped[int | None] = mapped_column(
         index=True, nullable=True, comment="GitHub App Installation ID bound to this organization"
     )
 
     # Relationships
-    members: Mapped[List["OrganizationMember"]] = relationship(
-        "OrganizationMember", back_populates="organization", cascade="all, delete-orphan"
+    members: Mapped[list["OrganizationMember"]] = relationship(
+        "OrganizationMember", back_populates="organization", cascade="all, delete-orphan", lazy="selectin"
     )
-    repositories: Mapped[List["Repository"]] = relationship(
+    repositories: Mapped[list["Repository"]] = relationship(
         "Repository", back_populates="organization", passive_deletes=True
     )
-    rule_sets: Mapped[List["RuleSet"]] = relationship(
+    rule_sets: Mapped[list["RuleSet"]] = relationship(
         "RuleSet", back_populates="organization", cascade="all, delete-orphan"
     )
-    audit_logs: Mapped[List["AuditLog"]] = relationship(
+    audit_logs: Mapped[list["AuditLog"]] = relationship(
         "AuditLog", back_populates="organization", cascade="all, delete-orphan"
     )
 

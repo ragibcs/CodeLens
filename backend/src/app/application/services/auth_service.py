@@ -2,11 +2,11 @@
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Tuple
+from datetime import UTC, datetime, timedelta
+
+import structlog
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-import structlog
 
 from app.domain.ports.oauth_provider import OAuthProviderPort, OAuthUserProfile
 from app.infrastructure.config.settings import Settings, get_settings
@@ -54,7 +54,7 @@ class AuthService:
         self._token_service = token_service or TokenService(settings)
         self._settings = settings or get_settings()
 
-    async def authenticate_with_github(self, code: str) -> Tuple[User, AuthTokenPair]:
+    async def authenticate_with_github(self, code: str) -> tuple[User, AuthTokenPair]:
         """Exchanges GitHub OAuth code, synchronizes user profile, and issues new token family."""
         profile: OAuthUserProfile = await self._oauth_provider.exchange_code_for_user_profile(code)
 
@@ -112,13 +112,18 @@ class AuthService:
             await self._db.execute(
                 update(RefreshToken)
                 .where(RefreshToken.family_id == token_record.family_id)
-                .values(revoked_at=datetime.now(timezone.utc))
+                .values(revoked_at=datetime.now(UTC))
             )
             await self._db.commit()
             raise TokenReuseBreachError("Security alert: Refresh token reuse detected. Session invalidated.")
 
         # Check Expiration
-        if token_record.expires_at < datetime.now(timezone.utc):
+        expires_at = (
+            token_record.expires_at.replace(tzinfo=UTC)
+            if token_record.expires_at.tzinfo is None
+            else token_record.expires_at
+        )
+        if expires_at < datetime.now(UTC):
             logger.info("Refresh attempt with expired refresh token", token_id=str(token_record.id))
             raise TokenError("Refresh token has expired")
 
@@ -128,13 +133,13 @@ class AuthService:
             raise AuthError("User account is inactive or not found")
 
         # Revoke current token
-        token_record.revoked_at = datetime.now(timezone.utc)
+        token_record.revoked_at = datetime.now(UTC)
         await self._db.flush()
 
         # Issue new child token in same family
         raw_new_refresh = self._token_service.generate_raw_refresh_token()
         new_hash = self._token_service.hash_refresh_token(raw_new_refresh)
-        expires_at = datetime.now(timezone.utc) + timedelta(days=self._settings.REFRESH_TOKEN_EXPIRE_DAYS)
+        expires_at = datetime.now(UTC) + timedelta(days=self._settings.REFRESH_TOKEN_EXPIRE_DAYS)
 
         new_record = RefreshToken(
             id=uuid.uuid4(),
@@ -166,7 +171,7 @@ class AuthService:
         token_record = result.scalar_one_or_none()
 
         if token_record and token_record.revoked_at is None:
-            token_record.revoked_at = datetime.now(timezone.utc)
+            token_record.revoked_at = datetime.now(UTC)
             await self._db.commit()
             logger.info("Successfully revoked refresh token on logout", user_id=str(token_record.user_id))
 
@@ -175,7 +180,7 @@ class AuthService:
         family_id = uuid.uuid4()
         raw_refresh = self._token_service.generate_raw_refresh_token()
         refresh_hash = self._token_service.hash_refresh_token(raw_refresh)
-        expires_at = datetime.now(timezone.utc) + timedelta(days=self._settings.REFRESH_TOKEN_EXPIRE_DAYS)
+        expires_at = datetime.now(UTC) + timedelta(days=self._settings.REFRESH_TOKEN_EXPIRE_DAYS)
 
         refresh_record = RefreshToken(
             id=uuid.uuid4(),

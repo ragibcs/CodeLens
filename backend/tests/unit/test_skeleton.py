@@ -1,6 +1,5 @@
 """Unit test bootstrap for backend Clean Architecture layer validation."""
 
-import pytest
 
 
 def test_clean_architecture_domain_isolation() -> None:

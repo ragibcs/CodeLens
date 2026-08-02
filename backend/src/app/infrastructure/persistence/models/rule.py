@@ -1,8 +1,10 @@
 """SQLAlchemy 2.0 ORM models for Rule Sets and Code Inspection Rules."""
 
 import uuid
-from typing import TYPE_CHECKING, List, Optional
-from sqlalchemy import Boolean, Enum as SQLEnum, ForeignKey, Index, String, Text, UniqueConstraint
+from typing import TYPE_CHECKING
+
+from sqlalchemy import Boolean, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -10,8 +12,8 @@ from app.infrastructure.persistence.models.base import Base, TimestampMixin
 from app.infrastructure.persistence.models.finding import Severity
 
 if TYPE_CHECKING:
-    from app.infrastructure.persistence.models.organization import Organization
     from app.infrastructure.persistence.models.finding import Finding
+    from app.infrastructure.persistence.models.organization import Organization
 
 
 class RuleSet(Base, TimestampMixin):
@@ -31,13 +33,13 @@ class RuleSet(Base, TimestampMixin):
         index=True,
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     # Relationships
-    organization: Mapped["Organization"] = relationship("Organization", back_populates="rule_sets")
-    rules: Mapped[List["Rule"]] = relationship(
-        "Rule", back_populates="rule_set", cascade="all, delete-orphan"
+    organization: Mapped["Organization"] = relationship("Organization", back_populates="rule_sets", lazy="selectin")
+    rules: Mapped[list["Rule"]] = relationship(
+        "Rule", back_populates="rule_set", cascade="all, delete-orphan", lazy="selectin"
     )
 
     __table_args__ = (
@@ -74,11 +76,11 @@ class Rule(Base, TimestampMixin):
         nullable=False,
     )
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    custom_prompt_instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    custom_prompt_instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     # Relationships
     rule_set: Mapped["RuleSet"] = relationship("RuleSet", back_populates="rules")
-    findings: Mapped[List["Finding"]] = relationship("Finding", back_populates="rule")
+    findings: Mapped[list["Finding"]] = relationship("Finding", back_populates="rule")
 
     __table_args__ = (
         UniqueConstraint("rule_set_id", "code", "tool", name="uq_ruleset_code_tool"),
