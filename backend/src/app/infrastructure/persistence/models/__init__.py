@@ -26,6 +26,7 @@ from app.infrastructure.persistence.models.notification import (
     NotificationStatus,
 )
 from app.infrastructure.persistence.models.audit_log import AuditLog
+from app.infrastructure.persistence.models.refresh_token import RefreshToken
 
 __all__ = [
     "Base",
@@ -34,6 +35,7 @@ __all__ = [
     "OrganizationMember",
     "OrganizationRole",
     "User",
+    "RefreshToken",
     "Repository",
     "SizeTier",
     "ReviewJob",

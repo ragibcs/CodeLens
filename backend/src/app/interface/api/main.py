@@ -15,6 +15,7 @@ from app.interface.api.middleware import (
     global_exception_handler,
     request_id_middleware,
 )
+from app.interface.api.routers.auth import router as auth_router
 from app.interface.api.routers.health import router as health_router
 
 
@@ -79,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Wire Routers
     app.include_router(health_router, prefix="/api/v1")
+    app.include_router(auth_router, prefix="/api/v1")
 
     return app
 

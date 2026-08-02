@@ -47,6 +47,10 @@ class Settings(BaseSettings):
     GITHUB_CLIENT_SECRET: str = Field(
         default="", description="GitHub OAuth Client Secret"
     )
+    GITHUB_OAUTH_REDIRECT_URI: str = Field(
+        default="http://localhost:8000/api/v1/auth/github/callback",
+        description="GitHub OAuth redirect URI",
+    )
     GITHUB_APP_ID: int = Field(default=0, description="GitHub App ID")
     GITHUB_APP_PRIVATE_KEY: str = Field(
         default="", description="GitHub App Private Key"
