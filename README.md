@@ -27,8 +27,9 @@ Ensure the following tooling is installed on your local development machine:
 
 - **Python**: 3.12 or higher
 - **Poetry**: 1.8.0 or higher
-- **Node.js**: 20.0.0 or higher
+- **Node.js**: 20.0.0 or higher (Required for ESLint static analysis engine)
 - **npm**: 10.0.0 or higher
+- **Static Analysis Tools**: `ruff`, `bandit`, `semgrep` (Python) and `eslint` (Node.js)
 - **Docker & Docker Compose**: For local PostgreSQL, Redis, and MinIO service dependencies
 - **git** and **pre-commit**
 
