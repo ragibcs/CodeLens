@@ -60,6 +60,27 @@ class Settings(BaseSettings):
         default="", description="GitHub Webhook HMAC Secret"
     )
 
+    # Repository Scanner & Workspaces
+    SCAN_WORKSPACE_BASE_DIR: str = Field(
+        default="/tmp/scans", description="Root temporary workspace directory for repository cloning"
+    )
+    SCAN_MAX_REPO_SIZE_MB: int = Field(
+        default=500, description="Maximum allowed repository size in MB"
+    )
+    SCAN_MAX_FILE_COUNT: int = Field(
+        default=10000, description="Maximum allowed total file count per repository scan"
+    )
+    SCAN_MAX_FILE_SIZE_BYTES: int = Field(
+        default=1048576, description="Maximum allowed single file size in bytes (1MB)"
+    )
+    SCAN_GIT_TIMEOUT_SECONDS: int = Field(
+        default=120, description="Subprocess timeout in seconds for git operations"
+    )
+    SCAN_IGNORE_PATTERNS_FILE: str = Field(
+        default="config/scan_ignore_patterns.yaml",
+        description="Path to scan ignore patterns config YAML file",
+    )
+
     # Persistence & Queue
     DATABASE_URL: str = Field(
         default="postgresql+asyncpg://postgres:postgres@localhost:5432/code_review_platform",

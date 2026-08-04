@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from app.infrastructure.persistence.models.finding import Finding
     from app.infrastructure.persistence.models.notification import Notification
     from app.infrastructure.persistence.models.repository import Repository
+    from app.infrastructure.persistence.models.scan_manifest import ScanManifest
 
 
 class JobStatus(str, enum.Enum):
@@ -83,6 +84,9 @@ class ReviewJob(Base, TimestampMixin):
 
     # Relationships
     repository: Mapped["Repository"] = relationship("Repository", back_populates="review_jobs", lazy="selectin")
+    scan_manifest: Mapped["ScanManifest | None"] = relationship(
+        "ScanManifest", back_populates="review_job", uselist=False, cascade="all, delete-orphan", lazy="selectin"
+    )
     findings: Mapped[list["Finding"]] = relationship(
         "Finding", back_populates="review_job", cascade="all, delete-orphan", lazy="selectin"
     )

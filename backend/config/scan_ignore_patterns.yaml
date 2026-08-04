@@ -1,0 +1,60 @@
+# Configuration for Repository Scanner default ignore patterns (fnmatch / gitignore format)
+# Files matching these patterns are excluded from static analysis and AI code review scans.
+
+ignore_patterns:
+  # Package Managers & Dependencies
+  - "node_modules/**"
+  - "vendor/**"
+  - ".venv/**"
+  - "venv/**"
+  - "env/**"
+  - "bower_components/**"
+
+  # Build Outputs & Generated Assets
+  - "dist/**"
+  - "build/**"
+  - "out/**"
+  - "target/**"
+  - "*.min.js"
+  - "*.min.css"
+  - "*.bundle.js"
+  - "*.map"
+  - "*.pyc"
+  - "__pycache__/**"
+
+  # Minified & Transpiled Code
+  - "package-lock.json"
+  - "yarn.lock"
+  - "pnpm-lock.yaml"
+  - "poetry.lock"
+  - "Cargo.lock"
+
+  # Binary Files & Executables
+  - "*.exe"
+  - "*.dll"
+  - "*.so"
+  - "*.dylib"
+  - "*.bin"
+  - "*.o"
+  - "*.a"
+  - "*.class"
+  - "*.jar"
+
+  # Media & Images
+  - "*.png"
+  - "*.jpg"
+  - "*.jpeg"
+  - "*.gif"
+  - "*.svg"
+  - "*.ico"
+  - "*.pdf"
+  - "*.zip"
+  - "*.tar.gz"
+  - "*.mp3"
+  - "*.mp4"
+
+  # IDE & System Files
+  - ".git/**"
+  - ".idea/**"
+  - ".vscode/**"
+  - ".DS_Store"

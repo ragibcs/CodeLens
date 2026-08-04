@@ -26,6 +26,7 @@ from app.infrastructure.persistence.models.review_job import (
     TriggerType,
 )
 from app.infrastructure.persistence.models.rule import Rule, RuleSet
+from app.infrastructure.persistence.models.scan_manifest import ScanManifest
 from app.infrastructure.persistence.models.user import User
 from app.infrastructure.persistence.models.webhook_delivery import WebhookDelivery
 
@@ -41,6 +42,7 @@ __all__ = [
     "Repository",
     "SizeTier",
     "ReviewJob",
+    "ScanManifest",
     "JobStatus",
     "TriggerType",
     "Finding",
